@@ -1,0 +1,129 @@
+<!DOCTYPE html><html><head><style>body {
+    background: #050810; color: #ffd700; font-family: sans-serif;
+    margin: 0; display: flex; justify-content: center; align-items: center;
+    min-height: 100vh; overflow-x: hidden;
+}
+.stars {
+    position: fixed; width: 100%; height: 100%; z-index: -1;
+    background: url('https://www.transparenttextures.com/patterns/stardust.png');
+}
+.main-card {
+    background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(10px);
+    padding: 30px; border-radius: 25px; border: 1px solid rgba(255, 215, 0, 0.2);
+    width: 90%; max-width: 450px; text-align: center; margin: 20px;
+}
+.moon { font-size: 3rem; margin-bottom: 10px; }
+.timer { display: flex; justify-content: space-between; margin: 25px 0; }
+.box { 
+    background: rgba(0,0,0,0.4); padding: 10px; border-radius: 12px; 
+    min-width: 65px; border-bottom: 3px solid #ffd700;
+}
+.box span { font-size: 1.8rem; font-weight: bold; display: block; }
+.box label { font-size: 0.7rem; color: #ccc; }
+
+.comments-area { margin-top: 30px; text-align: right; }
+.comments-list { 
+    height: 120px; overflow-y: auto; background: rgba(0,0,0,0.3);
+    padding: 10px; border-radius: 10px; margin-bottom: 15px; border: 1px solid #333;
+}
+.msg-item { background: rgba(255,255,255,0.05); padding: 8px; border-radius: 5px; margin-bottom: 8px; font-size: 0.85rem; }
+.msg-item strong { color: #ffd700; margin-left: 5px; }
+
+input, textarea {
+    width: 100%; background: #000; border: 1px solid #444; color: #fff;
+    padding: 10px; border-radius: 8px; margin-bottom: 8px; box-sizing: border-box;
+}
+button {
+    background: #ffd700; color: #000; border: none; padding: 12px;
+    width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer;
+}</style></head><body><!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عداد رمضان 2026 🌙</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
+</head>
+<body>
+    <div class="stars"></div>
+    
+    <div class="container">
+        <div class="main-card">
+            <div class="moon">🌙</div>
+            <h1>بشائر رمضان 1447هـ</h1>
+            <p>متبقي على شهر الخير:</p>
+
+            <div class="timer">
+                <div class="box"><span id="days">00</span><label>يوم</label></div>
+                <div class="box"><span id="hours">00</span><label>ساعة</label></div>
+                <div class="box"><span id="minutes">00</span><label>دقيقة</label></div>
+                <div class="box"><span id="seconds">00</span><label>ثانية</label></div>
+            </div>
+
+            <div class="comments-area">
+                <h3>دعواتكم ومباركاتكم ✨</h3>
+                <div id="display-comments" class="comments-list">
+                    <div class="msg-item"><strong>نظام:</strong> أهلاً بكم في عداد رمضان.. اكتبوا دعواتكم هنا.</div>
+                </div>
+                
+                <div class="input-grp">
+                    <input type="text" id="name" placeholder="اسمك">
+                    <textarea id="comment" placeholder="اكتب دعاء أو رسالة..."></textarea>
+                    <button onclick="publish()">إرسال التعليق 🚀</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html><script>// 1. إعداد العداد التنازلي (رمضان 2026 المتوقع 17 فبراير)
+const targetDate = new Date("Feb 17, 2026 00:00:00").getTime();
+
+setInterval(() => {
+    const now = new Date().getTime();
+    const diff = targetDate - now;
+
+    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    const s = Math.floor((diff % (1000 * 60)) / 1000);
+
+    document.getElementById("days").innerText = d;
+    document.getElementById("hours").innerText = h;
+    document.getElementById("minutes").innerText = m;
+    document.getElementById("seconds").innerText = s;
+}, 1000);
+
+// 2. إعداد التعليقات الحقيقية (Pusher)
+const pusher = new Pusher('d97e993537a30a3c6a81', { cluster: 'ap2', forceTLS: true });
+const channel = pusher.subscribe('ramadan-chat');
+
+// استقبال التعليقات
+channel.bind('client-new-msg', (data) => {
+    const list = document.getElementById("display-comments");
+    list.innerHTML += `<div class="msg-item"><strong>${data.name}:</strong> ${data.text}</div>`;
+    list.scrollTop = list.scrollHeight; // النزول لآخر تعليق تلقائياً
+});
+
+// إرسال تعليق
+function publish() {
+    const nameInput = document.getElementById("name");
+    const msgInput = document.getElementById("comment");
+
+    if (nameInput.value && msgInput.value) {
+        const payload = { name: nameInput.value, text: msgInput.value };
+        
+        // إرسال للآخرين
+        channel.trigger('client-new-msg', payload);
+        
+        // إظهار عندي أنا أيضاً
+        const list = document.getElementById("display-comments");
+        list.innerHTML += `<div class="msg-item"><strong>أنا:</strong> ${payload.text}</div>`;
+        
+        msgInput.value = ""; // مسح الخانة
+    } else {
+        alert("اكتب اسمك ودعائك أولاً 🌙");
+    }
+}</script></body></html>
